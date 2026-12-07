@@ -531,6 +531,27 @@ def list_comments(message_id: int) -> list[dict]:
     return comments
 
 
+@mcp.tool(annotations=READ_ONLY)
+def list_todo_comments(todo_item_id: int) -> list[dict]:
+    """List the 50 most recent comments on an individual Basecamp Classic to-do item.
+
+    Args:
+        todo_item_id: The numeric to-do item ID, not the to-do list ID.
+    """
+    if todo_item_id <= 0:
+        raise ValueError("todo_item_id must be a positive integer.")
+    root = _get(f"/todo_items/{todo_item_id}/comments.xml")
+    return [
+        {
+            "id": _elem_text(comment, "id"),
+            "body": _elem_text(comment, "body"),
+            "author": _elem_text(comment, "author-name"),
+            "created_at": _elem_text(comment, "created-at"),
+        }
+        for comment in root.findall("comment")
+    ]
+
+
 @mcp.tool
 def create_comment(message_id: int, body: str) -> dict:
     """Add a comment to a message/post.
