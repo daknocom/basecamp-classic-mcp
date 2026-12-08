@@ -129,6 +129,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 ### Comments
 - `list_comments(message_id)` — List comments on a message
+- `list_todo_comments(todo_item_id)` — Read up to 50 recent comments on one to-do item. Use the item ID from `list_todo_items`, not the list ID.
 - `create_comment(message_id, body)` — Add a comment to a message
 
 ### People
