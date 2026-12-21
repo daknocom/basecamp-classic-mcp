@@ -16,7 +16,37 @@ from fastmcp import FastMCP
 from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 from mcp.types import ToolAnnotations
 
-READ_ONLY = ToolAnnotations(readOnlyHint=True)
+# Unannotated tools default to destructive and open-world, triggering ChatGPT approval prompts.
+READ_ONLY = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=False,
+)
+WRITE_ADDITIVE = ToolAnnotations(
+    readOnlyHint=False,
+    destructiveHint=False,
+    idempotentHint=False,
+    openWorldHint=False,
+)
+WRITE_IDEMPOTENT = ToolAnnotations(
+    readOnlyHint=False,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=False,
+)
+WRITE_OVERWRITE = ToolAnnotations(
+    readOnlyHint=False,
+    destructiveHint=True,
+    idempotentHint=True,
+    openWorldHint=False,
+)
+WRITE_IRREVERSIBLE_SEND = ToolAnnotations(
+    readOnlyHint=False,
+    destructiveHint=True,
+    idempotentHint=False,
+    openWorldHint=False,
+)
 
 BASECAMP_URL = os.environ.get("BASECAMP_URL", "").strip().rstrip("/")
 BASECAMP_USERNAME = os.environ.get("BASECAMP_USERNAME", "").strip()
@@ -376,7 +406,7 @@ def _with_assignment_check(item: dict, responsible_party_id: Optional[int]) -> d
     return item
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_ADDITIVE)
 def create_todo_item(
     todo_list_id: int,
     content: str,
@@ -402,7 +432,7 @@ def create_todo_item(
     return _with_assignment_check(_todo_item_dict(saved), responsible_party_id)
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_OVERWRITE)
 def update_todo_item(
     todo_item_id: int,
     content: Optional[str] = None,
@@ -425,7 +455,7 @@ def update_todo_item(
     return _with_assignment_check(_todo_item_dict(saved), responsible_party_id)
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_IDEMPOTENT)
 def complete_todo_item(todo_item_id: int) -> str:
     """Mark a to-do item as complete.
 
@@ -436,7 +466,7 @@ def complete_todo_item(todo_item_id: int) -> str:
     return f"Todo item {todo_item_id} marked complete"
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_IDEMPOTENT)
 def uncomplete_todo_item(todo_item_id: int) -> str:
     """Mark a to-do item as incomplete.
 
@@ -482,7 +512,7 @@ def get_message(message_id: int) -> dict:
     return _elem_to_dict(root)
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_IRREVERSIBLE_SEND)
 def create_message(
     project_id: int,
     title: str,
@@ -552,7 +582,7 @@ def list_todo_comments(todo_item_id: int) -> list[dict]:
     ]
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_IRREVERSIBLE_SEND)
 def create_comment(message_id: int, body: str) -> dict:
     """Add a comment to a message/post.
 
@@ -626,7 +656,7 @@ def list_milestones(project_id: int) -> list[dict]:
     return milestones
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_IDEMPOTENT)
 def complete_milestone(milestone_id: int) -> str:
     """Mark a milestone as complete.
 
@@ -637,7 +667,7 @@ def complete_milestone(milestone_id: int) -> str:
     return f"Milestone {milestone_id} marked complete"
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_IDEMPOTENT)
 def uncomplete_milestone(milestone_id: int) -> str:
     """Mark a milestone as incomplete.
 
@@ -738,7 +768,7 @@ def list_time_entries(
     }
 
 
-@mcp.tool
+@mcp.tool(annotations=WRITE_ADDITIVE)
 def create_time_entry(
     project_id: int,
     date: str,
